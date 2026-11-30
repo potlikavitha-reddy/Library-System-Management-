@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { getLocalMembers, saveLocalMembers, isNetworkError } from '@/lib/localLibrary';
 
 interface AddMemberDialogProps {
   open: boolean;
@@ -52,12 +53,33 @@ export function AddMemberDialog({ open, onOpenChange, onSuccess }: AddMemberDial
       onOpenChange(false);
       onSuccess?.();
     } catch (error) {
-      console.error("Error adding member:", error);
+      if (!isNetworkError(error)) {
+        toast({
+          title: "Error",
+          description: "Failed to add member. Please try again.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const member = {
+        id: `local-member-${Date.now()}`,
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        joinDate: new Date().toISOString(),
+        booksBorrowed: Number(formData.booksBorrowed || 0),
+      };
+      saveLocalMembers([member, ...getLocalMembers()]);
+
       toast({
-        title: "Error",
-        description: "Failed to add member. Please try again.",
-        variant: "destructive",
+        title: "Member Added",
+        description: "Member saved locally",
       });
+
+      setFormData({ name: "", email: "", phone: "", borrowDate: "", booksBorrowed: "" });
+      onOpenChange(false);
+      onSuccess?.();
     } finally {
       setIsLoading(false);
     }

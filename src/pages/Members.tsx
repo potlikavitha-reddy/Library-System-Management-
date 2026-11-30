@@ -8,6 +8,7 @@ import { AddMemberDialog } from "@/components/AddMemberDialog";
 import { ViewMemberDetailsDialog } from "@/components/ViewMemberDetailsDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { getLocalMembers, saveLocalMembers, isNetworkError } from '@/lib/localLibrary';
 
 interface Member {
   id: string;
@@ -47,13 +48,16 @@ const Members = () => {
       }));
 
       setMembers(formattedMembers);
+      saveLocalMembers(formattedMembers); // Save fetched members to local storage
     } catch (error) {
-      console.error("Error fetching members:", error);
-      toast({
-        title: "Error",
-        description: "Failed to load members",
-        variant: "destructive",
-      });
+      setMembers(getLocalMembers());
+      if (!isNetworkError(error)) {
+        toast({
+          title: "Error",
+          description: "Failed to load members",
+          variant: "destructive",
+        });
+      }
     }
   };
 

@@ -4,6 +4,7 @@ import { Book } from "@/types/book";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BookOpen, Users, ArrowLeftRight, TrendingUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { getLocalBooks, getLocalMembers, getLocalTransactions } from '@/lib/localLibrary';
 
 const Dashboard = () => {
   const [books, setBooks] = useState<Book[]>([]);
@@ -35,6 +36,10 @@ const Dashboard = () => {
         setTotalMembers(membersData.count || 0);
         setActiveTransactions(transactionsData.count || 0);
       } catch (error) {
+        const localBooks = getLocalBooks();
+        setBooks(localBooks);
+        setTotalMembers(getLocalMembers().length);
+        setActiveTransactions(getLocalTransactions().filter((item) => item.status === 'borrowed').length);
         console.error("Error fetching dashboard data:", error);
       }
     };

@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { getLocalTransactions, saveLocalTransactions, isNetworkError } from '@/lib/localLibrary';
 
 interface Transaction {
   id: string;
@@ -46,13 +47,16 @@ const Transactions = () => {
         }));
 
         setTransactions(formattedTransactions);
+        saveLocalTransactions(formattedTransactions); // Save to local transactions as fallback
       } catch (error) {
-        console.error("Error fetching transactions:", error);
-        toast({
-          title: "Error",
-          description: "Failed to load transactions",
-          variant: "destructive",
-        });
+        setTransactions(getLocalTransactions());
+        if (!isNetworkError(error)) {
+          toast({
+            title: "Error",
+            description: "Failed to load transactions",
+            variant: "destructive",
+          });
+        }
       }
     };
 

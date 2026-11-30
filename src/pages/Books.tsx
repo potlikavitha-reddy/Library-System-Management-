@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Plus, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { getLocalBooks, saveLocalBooks, isNetworkError } from '@/lib/localLibrary';
 
 const Books = () => {
   const { toast } = useToast();
@@ -34,13 +35,17 @@ const Books = () => {
       }));
 
       setBooks(formattedBooks);
+      saveLocalBooks(formattedBooks); // Save to local storage
     } catch (error) {
-      console.error("Error fetching books:", error);
-      toast({
-        title: "Error",
-        description: "Failed to load books",
-        variant: "destructive",
-      });
+      const localBooks = getLocalBooks();
+      setBooks(localBooks);
+      if (!isNetworkError(error)) {
+        toast({
+          title: "Error",
+          description: "Failed to load books",
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -76,11 +81,25 @@ const Books = () => {
 
       fetchBooks();
     } catch (error) {
-      console.error("Error adding book:", error);
+      if (!isNetworkError(error)) {
+        toast({
+          title: "Error",
+          description: "Failed to add book",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const localBooks = getLocalBooks();
+      const localBook: Book = {
+        ...newBook,
+        id: `local-book-${Date.now()}`,
+      };
+      saveLocalBooks([localBook, ...localBooks]);
+      setBooks((current) => [localBook, ...current]);
       toast({
-        title: "Error",
-        description: "Failed to add book",
-        variant: "destructive",
+        title: "Success",
+        description: "Book added locally",
       });
     }
   };
@@ -108,12 +127,15 @@ const Books = () => {
 
       fetchBooks();
     } catch (error) {
-      console.error("Error updating book:", error);
-      toast({
-        title: "Error",
-        description: "Failed to update book",
-        variant: "destructive",
-      });
+      if (!isNetworkError(error)) {
+        toast({ title: "Error", description: "Failed to update book", variant: "destructive" });
+        return;
+      }
+
+      const updated = getLocalBooks().map((book) => book.id === updatedBook.id ? updatedBook : book);
+      saveLocalBooks(updated);
+      setBooks(updated);
+      toast({ title: "Success", description: "Book updated locally" });
     }
   };
 
@@ -130,12 +152,15 @@ const Books = () => {
 
       fetchBooks();
     } catch (error) {
-      console.error("Error deleting book:", error);
-      toast({
-        title: "Error",
-        description: "Failed to delete book",
-        variant: "destructive",
-      });
+      if (!isNetworkError(error)) {
+        toast({ title: "Error", description: "Failed to delete book", variant: "destructive" });
+        return;
+      }
+
+      const updated = getLocalBooks().filter((book) => book.id !== id);
+      saveLocalBooks(updated);
+      setBooks(updated);
+      toast({ title: "Success", description: "Book deleted locally" });
     }
   };
 
